@@ -1,25 +1,26 @@
----
 alwaysApply: true
 ---
 # Cursor AI Rules: FastAPI + MongoDB + GitHub + Render + Dynamic Filter Endpoint
 
-RULE: Generate FastAPI REST API
-DESCRIPTION: Detailed FastAPI REST API with MongoDB integration. JSON objects are saved as-is, without using Pydantic models. The entity/collection name is dynamic.
+RULE: Generate FastAPI REST API  
+DESCRIPTION: Build a FastAPI REST API with MongoDB integration using `pymongo`. JSON is stored as-is (no Pydantic models). The entity/collection name is dynamic.
 
 INPUTS:
   - API_NAME: FastAPIMongoAPI
   - DATABASE: MongoDB Atlas
   - USE_MODELS: false
   - ENTITY_DYNAMIC: true
-  - GIT_REPO: https://github.com/nuwanhw/test-10.git
+  - GIT_REPO: https://github.com/nuwanhw/test-11.git
   - DESCRIPTION: >
-      API will have 6 endpoints: 
-        1. GET_ALL: Fetch all documents from the specified entity/collection.
-        2. GET_BY_ID: Fetch a single document by its MongoDB ObjectId.
-        3. SAVE_NEW: Save a new JSON object exactly as received in the request body.
-        4. UPDATE: Update an existing document by its ObjectId with JSON fields provided in the request.
-        5. GET_FILTERED: Fetch documents dynamically filtered by any query parameters.
-        6. DELETE_BY_ID: Delete document by key.
+      API exposes 7 endpoints:
+        1. GET_ALL – Fetch all documents in the specified entity/collection.
+        2. GET_BY_ID – Fetch a single document by MongoDB ObjectId.
+        3. SAVE_NEW – Save a new JSON object exactly as received.
+        4. UPDATE – Update an existing document by ObjectId with provided JSON fields.
+        5. GET_FILTERED – Fetch documents filtered dynamically by query parameters.
+        6. DELETE_BY_ID – Delete a document by ObjectId.
+        7. AUTH_LOGIN – Authenticate against the `users` collection by username & password.  
+           If valid → return the user object with `_id` as string and set an HttpOnly cookie.
   - ENDPOINTS:
       - GET_ALL: /{entity}
       - GET_BY_ID: /{entity}/id/{item_id}
@@ -27,9 +28,14 @@ INPUTS:
       - UPDATE: /{entity}/{item_id}
       - GET_FILTERED: /{entity}/filter
       - DELETE_BY_ID: /{entity}/{item_id}
+      - AUTH_LOGIN: /auth/login
   - SERIALIZATION: Convert MongoDB ObjectId to string in all responses.
-  - REQUEST_BODY: Accept any JSON object without schema for save/update. GET_FILTERED uses query parameters.
-  - RESPONSE: Return saved, updated, deleted, or filtered documents with `_id` as string.
+  - REQUEST_BODY:
+      - For save/update: accept arbitrary JSON.
+      - For filter: use query parameters.
+      - For auth: accept JSON body with `{ "username": "...", "password": "..." }`.
+  - RESPONSE: Return created/updated/deleted/fetched docs with `_id` as string.  
+              For login: return `{ "message": "Login successful", "user": {..} }`.
 
 OUTPUT:
   FILES:
@@ -38,7 +44,7 @@ OUTPUT:
     - README.md
     - .gitignore
   INSTRUCTIONS:
-    - main.py: 
+    - main.py:
         - Implement FastAPI REST API with endpoints as above.
         - Use `pymongo` to connect to MongoDB:
           ```python
@@ -49,17 +55,21 @@ OUTPUT:
         - Add CORS middleware to allow all origins, headers, and methods.
         - Add HTTP middleware to always include CORS headers.
         - Include `serialize_doc` helper to convert `_id` to string.
-        - **Updated filter endpoint**: `GET /{entity}/filter`
-          - Accept any query parameters for filtering.
-          - Automatically convert:
-            - `"true"` / `"false"` → boolean
-            - Integers → int
-            - Floats → float
-            - Everything else → string
-          - Do **not convert `_id` to ObjectId** (treat as string to avoid Invalid ObjectId errors).
-          - Query the collection using `collection.find(filters)`.
-          - Return serialized documents.
-        - Include startup logic for Render:
+        - **Filter endpoint (`GET /{entity}/filter`):**
+          - Accept any query parameters.
+          - Auto convert:
+            - `"true"/"false"` → boolean
+            - integers → int
+            - floats → float
+            - others → string
+          - Do not convert `_id` to ObjectId.
+          - Query with `collection.find(filters)`.
+        - **Auth endpoint (`POST /auth/login`):**
+          - Accept JSON body `{ "username": "...", "password": "..." }`.
+          - Look up user in `users` collection with exact match.
+          - If not found → return `401 Unauthorized`.
+          - If found → set HttpOnly cookie `session_user=<user_id>` and return user JSON with `_id` as string.
+        - Include Render startup logic:
           ```python
           import os, uvicorn
           if __name__ == "__main__":
@@ -67,15 +77,15 @@ OUTPUT:
               uvicorn.run("main:app", host="0.0.0.0", port=port)
           ```
     - requirements.txt: fastapi, uvicorn, pymongo, dnspython
-    - README.md: Instructions to run locally, push to GitHub repo `test-8`, deploy on Render
-    - .gitignore: Exclude __pycache__, .env, virtual environments
+    - README.md: Instructions for running locally, pushing to GitHub `test-10`, and deploying on Render.
+    - .gitignore: Exclude `__pycache__`, `.env`, and virtual environments.
 
 POST_GENERATION:
   - steps:
       - description: Initialize git repo if it doesn't exist
         run: git init
       - description: Set GitHub remote
-        run: git remote set-url origin https://github.com/nuwanhw/test-10.git
+        run: git remote set-url origin https://github.com/nuwanhw/test-11.git
       - description: Stage all generated files
         run: git add .
       - description: Commit changes if any
